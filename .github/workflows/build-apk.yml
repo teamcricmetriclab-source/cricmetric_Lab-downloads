@@ -91,7 +91,7 @@ jobs:
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
           '
 
-          SUB="appcom-eslydpw68ydrucddsrbg3"
+          SUB="appcom-eslydpw68ydrucddsrbng3"
           DOM="streamlit.app"
           cat << EOF > app/src/main/java/com/cricmetriclab/app/MainActivity.java
           package com.cricmetriclab.app;
