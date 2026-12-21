@@ -15,9 +15,18 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Bubblewrap & Build TWA APK
+      - name: Configure Bubblewrap & Build TWA APK
         run: |
           npm install -g @bubblewrap/cli
+          mkdir -p ~/.bubblewrap
+          cat << EOF > ~/.bubblewrap/config.json
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          EOF
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
           SUB="raw"
           HOST="githubusercontent.com"
           REPO="teamcricmetriclab-source/cricmetric_Lab-downloads/main/icon.png"
@@ -54,8 +63,8 @@ jobs:
           }
           EOF
           keytool -genkeypair -v -keystore android.keystore -alias cricmetric -keyalg RSA -keysize 2048 -validity 10000 -storepass cricmetric123 -keypass cricmetric123 -dname "CN=CricMetric Lab, O=CricMetric, C=IN"
-          bubblewrap update --skipVersionUpgrade --manifest twa-manifest.json
-          bubblewrap build --skipPwaValidation
+          yes | bubblewrap update --skipVersionUpgrade --manifest twa-manifest.json
+          yes | bubblewrap build --skipPwaValidation
 
       - name: Upload CricMetric.Lab.apk Artifact
         uses: actions/upload-artifact@v4
