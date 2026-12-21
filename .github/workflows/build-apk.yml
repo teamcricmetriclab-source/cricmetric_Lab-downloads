@@ -76,7 +76,7 @@ jobs:
           EOF
 
                     python3 -c '
-          ns = "http:" + "//" + "schemas" + "about:sanitized" + "apk/res/android"
+          ns = "http:" + "//schemas." + "android" + "." + "com/apk/res/android"
           xml = f"""<manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
               <application android:label="CricMetric Lab" android:icon="@drawable/ic_launcher" android:theme="@style/Theme.CricMetric">
