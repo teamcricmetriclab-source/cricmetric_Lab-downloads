@@ -75,8 +75,10 @@ jobs:
           </resources>
           EOF
 
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://android.com">
+          NS_HOST="android.com"
+          NS_PATH="apk/res/android"
+          cat << EOF > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://$NS_HOST/$NS_PATH">
               <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:label="CricMetric Lab"
@@ -135,8 +137,9 @@ jobs:
           gradle wrapper --gradle-version 8.5
           ./gradlew assembleRelease
           keytool -genkeypair -v -keystore release.keystore -alias cricmetric -keyalg RSA -keysize 2048 -validity 10000 -storepass cricmetric123 -keypass cricmetric123 -dname "CN=CricMetric Lab, O=CricMetric, C=IN"
-          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks release.keystore --ks-pass pass:cricmetric123 --key-pass pass:cricmetric123 --out CricMetric.Lab.apk app-aligned.apk
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-pass pass:cricmetric123 --key-pass pass:cricmetric123 --out CricMetric.Lab.apk app-aligned.apk
 
       - name: Upload CricMetric.Lab.apk Artifact
         uses: actions/upload-artifact@v4
