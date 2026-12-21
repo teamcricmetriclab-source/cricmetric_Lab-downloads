@@ -75,29 +75,21 @@ jobs:
           </resources>
           EOF
 
-          NS_SUB="schemas"
-          NS_HOST="android.com"
-          NS_PATH="apk/res/android"
-
-          NS_PATH="apk/res/android"
-          cat << EOF > app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http:http://$NS_SUB.$NS_HOST/$NS_PATH">
+                    python3 -c '
+          ns = "http:" + "//" + "schemas" + "about:sanitized" + "apk/res/android"
+          xml = f"""<manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                  android:label="CricMetric Lab"
-                  android:icon="@drawable/ic_launcher"
-                  android:theme="@style/Theme.CricMetric">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
+              <application android:label="CricMetric Lab" android:icon="@drawable/ic_launcher" android:theme="@style/Theme.CricMetric">
+                  <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
 
           SUB="appcom-eslydpw68ydrucddsrbg3"
           DOM="streamlit.app"
