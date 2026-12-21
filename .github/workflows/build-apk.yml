@@ -11,63 +11,135 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
 
-      - name: Configure Bubblewrap & Build TWA APK
+      - name: Generate Android Custom Tabs Project & Build Signed APK
         run: |
-          npm install -g @bubblewrap/cli
-          mkdir -p ~/.bubblewrap
-          cat << EOF > ~/.bubblewrap/config.json
-          {
-            "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$ANDROID_HOME"
-          }
-          EOF
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          mkdir -p app/src/main/java/com/cricmetriclab/app app/src/main/res/drawable app/src/main/res/values
+          cp icon.png app/src/main/res/drawable/ic_launcher.png
 
-          SUB="raw"
-          HOST="githubusercontent.com"
-          REPO="teamcricmetriclab-source/cricmetric_Lab-downloads/main/icon.png"
-          ICON_URL="https://$SUB.$HOST/$REPO"
-          cat << EOF > twa-manifest.json
-          {
-            "packageId": "com.cricmetriclab.app",
-            "host": "appcom-eslydpw68ydrucddsrbg3.streamlit.app",
-            "name": "CricMetric Lab",
-            "launcherName": "CricMetric Lab",
-            "display": "standalone",
-            "themeColor": "#0B132B",
-            "navigationColor": "#0B132B",
-            "backgroundColor": "#0B132B",
-            "enableNotifications": false,
-            "startUrl": "/",
-            "iconUrl": "$ICON_URL",
-            "maskableIconUrl": "$ICON_URL",
-            "splashScreenFadeOutDuration": 300,
-            "signingKey": {
-              "path": "./android.keystore",
-              "alias": "cricmetric"
-            },
-            "appVersionName": "1.2",
-            "appVersionCode": 3,
-            "shortcuts": [],
-            "generatorApp": "bubblewrap-cli",
-            "fallbackType": "customtabs",
-            "features": {},
-            "alphaDependencies": { "enabled": false },
-            "enableSiteSettingsShortcut": true,
-            "isChromeOSOnly": false,
-            "isMetaQuest": false
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "CricMetricLab"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
           }
           EOF
-          keytool -genkeypair -v -keystore android.keystore -alias cricmetric -keyalg RSA -keysize 2048 -validity 10000 -storepass cricmetric123 -keypass cricmetric123 -dname "CN=CricMetric Lab, O=CricMetric, C=IN"
-          yes | bubblewrap update --skipVersionUpgrade --manifest twa-manifest.json
-          yes | bubblewrap build --skipPwaValidation
+
+          cat << 'EOF' > app/build.gradle
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.cricmetriclab.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.cricmetriclab.app"
+                  minSdk 23
+                  targetSdk 34
+                  versionCode 3
+                  versionName "1.2"
+              }
+              buildTypes {
+                  release { minifyEnabled false }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.browser:browser:1.8.0'
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/styles.xml
+          <resources>
+              <style name="Theme.CricMetric" parent="@android:style/Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">#0B132B</item>
+                  <item name="android:statusBarColor">#0B132B</item>
+                  <item name="android:navigationBarColor">#0B132B</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:label="CricMetric Lab"
+                  android:icon="@drawable/ic_launcher"
+                  android:theme="@style/Theme.CricMetric">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          SUB="appcom-eslydpw68ydrucddsrbg3"
+          DOM="streamlit.app"
+          cat << EOF > app/src/main/java/com/cricmetriclab/app/MainActivity.java
+          package com.cricmetriclab.app;
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import androidx.browser.customtabs.CustomTabColorSchemeParams;
+          import androidx.browser.customtabs.CustomTabsIntent;
+
+          public class MainActivity extends Activity {
+              private boolean launched = false;
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  launchApp();
+              }
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  if (launched) { finish(); }
+                  launched = true;
+              }
+              private void launchApp() {
+                  CustomTabColorSchemeParams colors = new CustomTabColorSchemeParams.Builder()
+                      .setToolbarColor(Color.parseColor("#0B132B"))
+                      .setNavigationBarColor(Color.parseColor("#0B132B"))
+                      .build();
+                  CustomTabsIntent intent = new CustomTabsIntent.Builder()
+                      .setDefaultColorSchemeParams(colors)
+                      .setShowTitle(false)
+                      .build();
+                  intent.launchUrl(this, Uri.parse("https://$SUB.$DOM/"));
+              }
+          }
+          EOF
+
+          gradle wrapper --gradle-version 8.5
+          ./gradlew assembleRelease
+          keytool -genkeypair -v -keystore release.keystore -alias cricmetric -keyalg RSA -keysize 2048 -validity 10000 -storepass cricmetric123 -keypass cricmetric123 -dname "CN=CricMetric Lab, O=CricMetric, C=IN"
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks release.keystore --ks-pass pass:cricmetric123 --key-pass pass:cricmetric123 --out CricMetric.Lab.apk app-aligned.apk
 
       - name: Upload CricMetric.Lab.apk Artifact
         uses: actions/upload-artifact@v4
         with:
           name: CricMetric.Lab.apk
-          path: app-release-signed.apk
+          path: CricMetric.Lab.apk
