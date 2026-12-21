@@ -75,10 +75,13 @@ jobs:
           </resources>
           EOF
 
+          NS_SUB="schemas"
           NS_HOST="android.com"
           NS_PATH="apk/res/android"
+
+          NS_PATH="apk/res/android"
           cat << EOF > app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://$NS_HOST/$NS_PATH">
+          <manifest xmlns:android="http:http://$NS_SUB.$NS_HOST/$NS_PATH">
               <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:label="CricMetric Lab"
